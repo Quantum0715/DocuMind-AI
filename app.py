@@ -107,10 +107,10 @@ def load_embeddings():
 def get_api_key():
     try:
         if "GOOGLE_API_KEY" in st.secrets:
-            return st.secrets["GOOGLE_API_KEY"]
+            return st.secrets["GOOGLE_API_KEY"].strip()
     except Exception:
         pass
-    return os.environ.get("GOOGLE_API_KEY", "")
+    return os.environ.get("GOOGLE_API_KEY", "").strip()
 
 def extract_clean_text(content):
     if isinstance(content, str):
@@ -268,14 +268,25 @@ if prompt:
 
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
-                llm = ChatGoogleGenerativeAI(model="gemini-3.5-flash-lite", temperature=0.4)
-                final_prompt = HYBRID_PROMPT.format(
-                    history=recent_history or "None",
-                    context=context_text,
-                    question=prompt
-                )
-                response = llm.invoke(final_prompt)
-                answer = extract_clean_text(response.content)
+                answer = None
+                last_err = None
+                for m_name in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]:
+                    try:
+                        llm = ChatGoogleGenerativeAI(model=m_name, temperature=0.4)
+                        final_prompt = HYBRID_PROMPT.format(
+                            history=recent_history or "None",
+                            context=context_text,
+                            question=prompt
+                        )
+                        response = llm.invoke(final_prompt)
+                        answer = extract_clean_text(response.content)
+                        break
+                    except Exception as e:
+                        last_err = e
+
+                if answer is None:
+                    st.error(f"API Error: {last_err}")
+                    st.stop()
 
                 st.markdown(answer)
                 if source_str:
