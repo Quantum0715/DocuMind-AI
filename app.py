@@ -12,6 +12,12 @@ st.set_page_config(page_title="DocuMind AI — Neural Studio", page_icon="✦", 
 
 st.markdown("""
 <style>
+/* Hide Top-Right Streamlit Toolbar (GitHub, Pencil, Share, 3-dots) & Top Decoration */
+[data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer {
+    visibility: hidden !important;
+    display: none !important;
+}
+
 /* Main App & Center Canvas White Background */
 .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], .main {
     background-color: #FFFFFF !important;
@@ -104,6 +110,11 @@ if "indexed_files" not in st.session_state:
 def load_embeddings():
     return HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
+@st.cache_resource
+def get_llm(model_name: str, api_key: str):
+    os.environ["GOOGLE_API_KEY"] = api_key
+    return ChatGoogleGenerativeAI(model=model_name, temperature=0.3)
+
 def get_api_key():
     try:
         if "GOOGLE_API_KEY" in st.secrets:
@@ -122,12 +133,12 @@ def extract_clean_text(content):
     return str(content)
 
 HYBRID_PROMPT = PromptTemplate(
-    template="""You are DocuMind AI, a warm, intelligent, and conversational AI assistant with access to the user's uploaded PDF documents.
+    template="""You are DocuMind AI, a warm, intelligent, and concise AI assistant with access to the user's uploaded PDF documents.
 
 Instructions:
-1. If the user is greeting you ("hi", "hlo", "hello", "how are you", "thanks", casual chat), respond naturally, warmly, and conversationally—do NOT say "I don't know based on the context."
-2. If document excerpts are provided below and relevant to the user's question, answer accurately using those excerpts (including tables, course codes, credits, and exam rules) in clean markdown/tables. Never use raw HTML tags like <br> inside markdown tables.
-3. If the user asks a general concept question (e.g., "explain CNN in simple words") not directly inside the PDF, answer helpfully using your general knowledge while keeping track of the conversation history.
+1. If the user is greeting you ("hi", "hlo", "hello", "how are you", "thanks", casual chat), respond naturally, warmly, and briefly—do NOT say "I don't know based on the context."
+2. If document excerpts are provided below and relevant to the user's question, answer accurately and concisely using those excerpts (including tables, course codes, credits, and exam rules) in clean markdown/tables. Never use raw HTML tags like <br> inside markdown tables.
+3. If the user asks a general concept question not directly inside the PDF, answer helpfully using your general knowledge while keeping track of the conversation history.
 
 Chat History:
 {history}
@@ -154,7 +165,7 @@ with st.sidebar:
                 st.error("Missing GOOGLE_API_KEY!")
             else:
                 os.environ["GOOGLE_API_KEY"] = api_key
-                with st.spinner("Reading & indexing PDFs into ChromaDB..."):
+                with st.spinner("Indexing PDFs..."):
                     all_docs = []
                     file_names = []
                     for uploaded_file in uploaded_files:
@@ -169,13 +180,13 @@ with st.sidebar:
                         all_docs.extend(docs)
                         os.remove(tmp_path)
 
-                    splitter = RecursiveCharacterTextSplitter(chunk_size=1200, chunk_overlap=250)
+                    splitter = RecursiveCharacterTextSplitter(chunk_size=1400, chunk_overlap=200)
                     chunks = splitter.split_documents(all_docs)
 
                     embeddings = load_embeddings()
                     vector_db = Chroma.from_documents(chunks, embeddings)
                     st.session_state.retriever = vector_db.as_retriever(
-                        search_type="mmr", search_kwargs={"k": 22, "fetch_k": 40}
+                        search_type="mmr", search_kwargs={"k": 8, "fetch_k": 16}
                     )
                     st.session_state.indexed_files = file_names
                     st.success(f"Indexed {len(file_names)} file(s) ({len(chunks)} chunks)!")
@@ -239,13 +250,12 @@ if prompt:
     if not api_key:
         st.error("⚠️ Missing GOOGLE_API_KEY!")
     else:
-        os.environ["GOOGLE_API_KEY"] = api_key
         st.session_state.messages.append({"role": "user", "content": prompt})
         with st.chat_message("user"):
             st.markdown(prompt)
 
         recent_history = ""
-        for m in st.session_state.messages[-7:-1]:
+        for m in st.session_state.messages[-5:-1]:
             recent_history += f"{m['role'].upper()}: {m['content']}\n"
 
         greetings = {"hi", "hlo", "hello", "hey", "hii", "hiii", "good morning", "good evening", "how are you", "thanks", "thank you", "ok", "okay"}
@@ -267,12 +277,12 @@ if prompt:
             source_str = " | ".join(citations)
 
         with st.chat_message("assistant"):
-            with st.spinner("Thinking..."):
+            with st.spinner("Generating answer..."):
                 answer = None
                 last_err = None
-                for m_name in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]:
+                for m_name in ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]:
                     try:
-                        llm = ChatGoogleGenerativeAI(model=m_name, temperature=0.4)
+                        llm = get_llm(m_name, api_key)
                         final_prompt = HYBRID_PROMPT.format(
                             history=recent_history or "None",
                             context=context_text,
