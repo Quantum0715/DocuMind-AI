@@ -30,10 +30,14 @@ st.markdown("""
     background-color: rgba(255, 255, 255, 0.92) !important;
 }
 
-/* Left Sidebar Warm Ivory */
+/* Left Sidebar Warm Ivory with Clean Padding */
 [data-testid="stSidebar"] {
     background-color: #FAF6EE !important;
     border-right: 1px solid #E5DEC9 !important;
+}
+[data-testid="stSidebar"] > div:first-child {
+    padding-left: 1.2rem !important;
+    padding-right: 1.2rem !important;
 }
 
 /* Animated Splash Screen Overlay */
@@ -122,7 +126,7 @@ st.markdown("""
     box-shadow: 0 4px 12px rgba(184, 134, 11, 0.16) !important;
 }
 
-/* Interactive Hover Effect on ALL Buttons (3 Suggestion Cards, Index, Clear, Download) */
+/* Interactive Hover Effect on ALL Buttons */
 .stButton > button, .stDownloadButton > button {
     background-color: #FFFDF9 !important;
     color: #785A08 !important;
@@ -251,9 +255,10 @@ def extract_clean_text(content):
 
 def generate_doc_suggestions(sample_text: str, api_key: str):
     """Generates 3 tailored quick-action cards based on the uploaded PDF content."""
-    try:
-        llm = get_llm("gemini-2.5-flash-lite", api_key)
-        prompt = f"""Based on this document excerpt, generate exactly 3 short, specific questions a user would want to ask about this exact PDF.
+    for m_name in ["gemini-3.8-flash", "gemini-flash-latest"]:
+        try:
+            llm = get_llm(m_name, api_key)
+            prompt = f"""Based on this document excerpt, generate exactly 3 short, specific questions a user would want to ask about this exact PDF.
 Format each line strictly as:
 Emoji Short Button Title (max 4 words) | Full detailed question to ask the document
 
@@ -266,16 +271,16 @@ Document Excerpt:
 {sample_text[:3000]}
 
 Output only 3 lines:"""
-        res = llm.invoke(prompt)
-        lines = [line.strip() for line in extract_clean_text(res.content).splitlines() if "|" in line]
-        parsed = []
-        for line in lines[:3]:
-            label, q = line.split("|", 1)
-            parsed.append((label.strip(), q.strip()))
-        if len(parsed) == 3:
-            return parsed
-    except Exception:
-        pass
+            res = llm.invoke(prompt)
+            lines = [line.strip() for line in extract_clean_text(res.content).splitlines() if "|" in line]
+            parsed = []
+            for line in lines[:3]:
+                label, q = line.split("|", 1)
+                parsed.append((label.strip(), q.strip()))
+            if len(parsed) == 3:
+                return parsed
+        except Exception:
+            continue
     return [
         ("📋 Document Summary", "Provide a structured overview and key summary of the uploaded document."),
         ("📊 Key Tables & Details", "Extract all important lists, tables, codes, or structured data from the document."),
@@ -381,7 +386,6 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-# Dynamic Quick Cards: General prompts before upload, PDF-tailored prompts after indexing
 if st.session_state.dynamic_suggestions:
     suggestions = st.session_state.dynamic_suggestions
 else:
@@ -444,7 +448,7 @@ if prompt:
             with st.spinner("Generating answer..."):
                 answer = None
                 last_err = None
-                for m_name in ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]:
+                for m_name in ["gemini-3.8-flash", "gemini-flash-latest"]:
                     try:
                         llm = get_llm(m_name, api_key)
                         final_prompt = HYBRID_PROMPT.format(
