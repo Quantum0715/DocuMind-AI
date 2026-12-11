@@ -9,3 +9,5 @@ pypdf
 sentence-transformers
 scikit-learn
 nltk
+pdfplumber
+rank_bm25
