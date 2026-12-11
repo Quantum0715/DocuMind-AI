@@ -1,4 +1,5 @@
 import os
+import time
 import tempfile
 import streamlit as st
 from langchain_community.document_loaders import PyPDFLoader
@@ -12,7 +13,7 @@ st.set_page_config(page_title="DocuMind AI — Neural Studio", page_icon="✦", 
 
 st.markdown("""
 <style>
-/* Hide Top-Right Streamlit Toolbar (GitHub, Pencil, Share, 3-dots) & Top Decoration */
+/* Hide Top-Right Streamlit Toolbar (GitHub, Pencil, Share, 3-dots) & Footer */
 [data-testid="stToolbar"], [data-testid="stDecoration"], #MainMenu, footer {
     visibility: hidden !important;
     display: none !important;
@@ -35,14 +36,72 @@ st.markdown("""
     border-right: 1px solid #E5DEC9 !important;
 }
 
-/* Hero Banner Card - Soft Cream & Gold Border */
+/* Animated Splash Screen Overlay */
+@keyframes pulseGold {
+    0% { transform: scale(0.95); opacity: 0.75; }
+    50% { transform: scale(1.04); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0.75; }
+}
+@keyframes shimmerBar {
+    0% { width: 15%; }
+    100% { width: 100%; }
+}
+.splash-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 75vh;
+    background: radial-gradient(circle at center, #FFFDF9 0%, #FAF3E0 100%);
+    border: 1.5px solid #D4AF37;
+    border-radius: 24px;
+    box-shadow: 0 12px 36px rgba(184, 134, 11, 0.14);
+    text-align: center;
+    padding: 40px;
+}
+.splash-logo {
+    font-size: 42px;
+    font-weight: 800;
+    color: #8A6305;
+    animation: pulseGold 1.4s infinite ease-in-out;
+    letter-spacing: 0.5px;
+}
+.splash-sub {
+    color: #57534E;
+    font-size: 16px;
+    margin-top: 10px;
+    font-weight: 500;
+}
+.splash-loader-wrap {
+    width: 240px;
+    height: 6px;
+    background: #EDE4CE;
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 24px;
+}
+.splash-loader-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #D4AF37, #9A7009);
+    border-radius: 99px;
+    animation: shimmerBar 1.3s ease-out forwards;
+}
+
+/* Hero Banner Card with Interactive Hover Lift & Scale */
 .hero-banner {
     background: linear-gradient(135deg, #FFFDF9 0%, #FAF3E0 100%) !important;
-    border: 1px solid #D4AF37 !important;
-    border-radius: 16px;
-    padding: 22px 24px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 14px rgba(184, 134, 11, 0.08) !important;
+    border: 1.5px solid #D4AF37 !important;
+    border-radius: 18px;
+    padding: 24px 28px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 16px rgba(184, 134, 11, 0.08) !important;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease !important;
+    cursor: default;
+}
+.hero-banner:hover {
+    transform: translateY(-4px) scale(1.012) !important;
+    box-shadow: 0 14px 32px rgba(184, 134, 11, 0.20) !important;
+    border-color: #B8860B !important;
 }
 
 /* Source Citation Badge - Warm Gold Accent */
@@ -56,55 +115,113 @@ st.markdown("""
     margin-top: 8px;
     display: inline-block;
     font-weight: 500;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.source-badge:hover {
+    transform: translateY(-2px) scale(1.02) !important;
+    box-shadow: 0 4px 12px rgba(184, 134, 11, 0.16) !important;
 }
 
-/* Quick Prompt Buttons (Sem V, Sem VI, Credits) */
-.stButton > button {
+/* Interactive Hover Effect on ALL Buttons (3 Suggestion Cards, Index, Clear, Download) */
+.stButton > button, .stDownloadButton > button {
     background-color: #FFFDF9 !important;
     color: #785A08 !important;
-    border: 1px solid #D4AF37 !important;
-    border-radius: 10px !important;
-    font-weight: 500 !important;
-    transition: all 0.2s ease !important;
+    border: 1.2px solid #D4AF37 !important;
+    border-radius: 12px !important;
+    font-weight: 600 !important;
+    padding: 10px 16px !important;
+    box-shadow: 0 2px 8px rgba(184, 134, 11, 0.06) !important;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background-color 0.25s ease, color 0.25s ease !important;
 }
-.stButton > button:hover {
+.stButton > button:hover, .stDownloadButton > button:hover {
+    transform: translateY(-3px) scale(1.03) !important;
     background-color: #B8860B !important;
     color: #FFFFFF !important;
-    border-color: #B8860B !important;
+    border-color: #9A7009 !important;
+    box-shadow: 0 10px 22px rgba(184, 134, 11, 0.26) !important;
+}
+.stButton > button:active, .stDownloadButton > button:active {
+    transform: scale(0.99) !important;
 }
 
 /* Primary Action Button (Index Documents) */
 button[kind="primary"] {
-    background-color: #B8860B !important;
+    background: linear-gradient(135deg, #C6930A 0%, #A67806 100%) !important;
     color: #FFFFFF !important;
     border: none !important;
 }
 button[kind="primary"]:hover {
-    background-color: #9A7009 !important;
+    background: linear-gradient(135deg, #B8860B 0%, #8A6305 100%) !important;
     color: #FFFFFF !important;
+    transform: translateY(-3px) scale(1.03) !important;
+    box-shadow: 0 10px 24px rgba(184, 134, 11, 0.30) !important;
 }
 
-/* Chat Messages & Input Box */
+/* Sidebar Upload Dropzone Card Hover Lift */
+[data-testid="stFileUploaderDropzone"] {
+    background-color: #FFFDF9 !important;
+    border: 1.5px dashed #D4AF37 !important;
+    border-radius: 14px !important;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease !important;
+}
+[data-testid="stFileUploaderDropzone"]:hover {
+    transform: translateY(-3px) scale(1.02) !important;
+    border-color: #B8860B !important;
+    box-shadow: 0 8px 20px rgba(184, 134, 11, 0.16) !important;
+}
+
+/* Chat Messages & Input Box Hover Polish */
 [data-testid="stChatMessage"] {
     background-color: #FAF6EE !important;
     border: 1px solid #EDE4CE !important;
-    border-radius: 12px !important;
+    border-radius: 14px !important;
     color: #1F2937 !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+[data-testid="stChatMessage"]:hover {
+    box-shadow: 0 6px 16px rgba(184, 134, 11, 0.08) !important;
 }
 [data-testid="stChatInput"] textarea {
     background-color: #FFFFFF !important;
     color: #1F2937 !important;
-    border: 1px solid #D4AF37 !important;
+    border: 1.5px solid #D4AF37 !important;
+    border-radius: 12px !important;
+    transition: box-shadow 0.2s ease !important;
+}
+[data-testid="stChatInput"] textarea:focus {
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.22) !important;
 }
 </style>
 """, unsafe_allow_html=True)
 
+# Session State Initialization
+if "splash_shown" not in st.session_state:
+    st.session_state.splash_shown = False
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "retriever" not in st.session_state:
     st.session_state.retriever = None
 if "indexed_files" not in st.session_state:
     st.session_state.indexed_files = []
+if "dynamic_suggestions" not in st.session_state:
+    st.session_state.dynamic_suggestions = None
+
+# Show Splash Screen Once on First Load
+if not st.session_state.splash_shown:
+    splash_placeholder = st.empty()
+    with splash_placeholder.container():
+        st.markdown("""
+        <div class="splash-container">
+            <div class="splash-logo">✦ DocuMind AI</div>
+            <div class="splash-sub">Initializing Neural Document Intelligence & Citation Engine...</div>
+            <div class="splash-loader-wrap">
+                <div class="splash-loader-bar"></div>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+    time.sleep(1.35)
+    st.session_state.splash_shown = True
+    splash_placeholder.empty()
 
 @st.cache_resource
 def load_embeddings():
@@ -132,12 +249,45 @@ def extract_clean_text(content):
         )
     return str(content)
 
+def generate_doc_suggestions(sample_text: str, api_key: str):
+    """Generates 3 tailored quick-action cards based on the uploaded PDF content."""
+    try:
+        llm = get_llm("gemini-2.5-flash-lite", api_key)
+        prompt = f"""Based on this document excerpt, generate exactly 3 short, specific questions a user would want to ask about this exact PDF.
+Format each line strictly as:
+Emoji Short Button Title (max 4 words) | Full detailed question to ask the document
+
+Example format:
+📋 Document Summary | Summarize the key topics, structure, and main takeaways of this document.
+📊 Key Rules & Structure | List all important sections, tables, rules, or metrics mentioned in this document.
+🔍 Important Highlights | What are the most critical requirements, dates, or highlights in this document?
+
+Document Excerpt:
+{sample_text[:3000]}
+
+Output only 3 lines:"""
+        res = llm.invoke(prompt)
+        lines = [line.strip() for line in extract_clean_text(res.content).splitlines() if "|" in line]
+        parsed = []
+        for line in lines[:3]:
+            label, q = line.split("|", 1)
+            parsed.append((label.strip(), q.strip()))
+        if len(parsed) == 3:
+            return parsed
+    except Exception:
+        pass
+    return [
+        ("📋 Document Summary", "Provide a structured overview and key summary of the uploaded document."),
+        ("📊 Key Tables & Details", "Extract all important lists, tables, codes, or structured data from the document."),
+        ("🔍 Main Takeaways", "What are the most important points, rules, or highlights in this document?")
+    ]
+
 HYBRID_PROMPT = PromptTemplate(
     template="""You are DocuMind AI, a warm, intelligent, and concise AI assistant with access to the user's uploaded PDF documents.
 
 Instructions:
 1. If the user is greeting you ("hi", "hlo", "hello", "how are you", "thanks", casual chat), respond naturally, warmly, and briefly—do NOT say "I don't know based on the context."
-2. If document excerpts are provided below and relevant to the user's question, answer accurately and concisely using those excerpts (including tables, course codes, credits, and exam rules) in clean markdown/tables. Never use raw HTML tags like <br> inside markdown tables.
+2. If document excerpts are provided below and relevant to the user's question, answer accurately and concisely using those excerpts (including tables, codes, numbers, and rules) in clean markdown/tables. Never use raw HTML tags like <br> inside markdown tables.
 3. If the user asks a general concept question not directly inside the PDF, answer helpfully using your general knowledge while keeping track of the conversation history.
 
 Chat History:
@@ -165,7 +315,7 @@ with st.sidebar:
                 st.error("Missing GOOGLE_API_KEY!")
             else:
                 os.environ["GOOGLE_API_KEY"] = api_key
-                with st.spinner("Indexing PDFs..."):
+                with st.spinner("Indexing PDFs & generating smart prompts..."):
                     all_docs = []
                     file_names = []
                     for uploaded_file in uploaded_files:
@@ -189,7 +339,11 @@ with st.sidebar:
                         search_type="mmr", search_kwargs={"k": 8, "fetch_k": 16}
                     )
                     st.session_state.indexed_files = file_names
+
+                    sample_text = "\n".join(c.page_content for c in chunks[:4])
+                    st.session_state.dynamic_suggestions = generate_doc_suggestions(sample_text, api_key)
                     st.success(f"Indexed {len(file_names)} file(s) ({len(chunks)} chunks)!")
+                    st.rerun()
 
     if st.session_state.indexed_files:
         st.markdown("**Active Files:**")
@@ -227,14 +381,24 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+# Dynamic Quick Cards: General prompts before upload, PDF-tailored prompts after indexing
+if st.session_state.dynamic_suggestions:
+    suggestions = st.session_state.dynamic_suggestions
+else:
+    suggestions = [
+        ("✨ Summarize Any Topic", "Give me a clear, structured summary of how I can analyze documents and research notes using DocuMind AI."),
+        ("🧠 Explain a Concept", "Explain a complex technical concept in simple words with a clear example."),
+        ("💡 Smart Study Plan", "Help me create a structured study and revision checklist for an upcoming exam or project.")
+    ]
+
 col1, col2, col3 = st.columns(3)
 quick_prompt = None
-if col1.button("📚 Sem V Overview", use_container_width=True):
-    quick_prompt = "List all Semester V courses, course codes, Major/Minor/VSC/SEC/OEC verticals, and credits from the syllabus structure."
-if col2.button("🚀 Sem VI Overview", use_container_width=True):
-    quick_prompt = "List all Semester VI courses, course codes, Major/Minor/VSC/SEC/OEC verticals, and credits from the syllabus structure."
-if col3.button("📝 Credits & Exam Pattern", use_container_width=True):
-    quick_prompt = "Explain the examination scheme, internal/external marks distribution, practicals, and credit structure."
+if col1.button(suggestions[0][0], use_container_width=True):
+    quick_prompt = suggestions[0][1]
+if col2.button(suggestions[1][0], use_container_width=True):
+    quick_prompt = suggestions[1][1]
+if col3.button(suggestions[2][0], use_container_width=True):
+    quick_prompt = suggestions[2][1]
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
