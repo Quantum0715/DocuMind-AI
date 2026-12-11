@@ -12,27 +12,84 @@ st.set_page_config(page_title="DocuMind AI — Neural Studio", page_icon="✦", 
 
 st.markdown("""
 <style>
-    .stApp {
-        background: radial-gradient(circle at top left, #0f172a, #020617);
-        color: #f1f5f9;
-    }
-    .hero-banner {
-        background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(168, 85, 247, 0.22));
-        border: 1px solid rgba(139, 92, 246, 0.45);
-        border-radius: 16px;
-        padding: 20px;
-        margin-bottom: 20px;
-    }
-    .source-badge {
-        background: rgba(56, 189, 248, 0.12);
-        border: 1px solid rgba(56, 189, 248, 0.35);
-        color: #38bdf8;
-        padding: 6px 12px;
-        border-radius: 8px;
-        font-size: 13px;
-        margin-top: 8px;
-        display: inline-block;
-    }
+/* Main App & Center Canvas White Background */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"], .main {
+    background-color: #FFFFFF !important;
+    color: #1F2937 !important;
+}
+
+/* Top Header Bar */
+[data-testid="stHeader"] {
+    background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+/* Left Sidebar Warm Ivory */
+[data-testid="stSidebar"] {
+    background-color: #FAF6EE !important;
+    border-right: 1px solid #E5DEC9 !important;
+}
+
+/* Hero Banner Card - Soft Cream & Gold Border */
+.hero-banner {
+    background: linear-gradient(135deg, #FFFDF9 0%, #FAF3E0 100%) !important;
+    border: 1px solid #D4AF37 !important;
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 14px rgba(184, 134, 11, 0.08) !important;
+}
+
+/* Source Citation Badge - Warm Gold Accent */
+.source-badge {
+    background: #FFF9EB !important;
+    border: 1px solid #D4AF37 !important;
+    color: #785A08 !important;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-top: 8px;
+    display: inline-block;
+    font-weight: 500;
+}
+
+/* Quick Prompt Buttons (Sem V, Sem VI, Credits) */
+.stButton > button {
+    background-color: #FFFDF9 !important;
+    color: #785A08 !important;
+    border: 1px solid #D4AF37 !important;
+    border-radius: 10px !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease !important;
+}
+.stButton > button:hover {
+    background-color: #B8860B !important;
+    color: #FFFFFF !important;
+    border-color: #B8860B !important;
+}
+
+/* Primary Action Button (Index Documents) */
+button[kind="primary"] {
+    background-color: #B8860B !important;
+    color: #FFFFFF !important;
+    border: none !important;
+}
+button[kind="primary"]:hover {
+    background-color: #9A7009 !important;
+    color: #FFFFFF !important;
+}
+
+/* Chat Messages & Input Box */
+[data-testid="stChatMessage"] {
+    background-color: #FAF6EE !important;
+    border: 1px solid #EDE4CE !important;
+    border-radius: 12px !important;
+    color: #1F2937 !important;
+}
+[data-testid="stChatInput"] textarea {
+    background-color: #FFFFFF !important;
+    color: #1F2937 !important;
+    border: 1px solid #D4AF37 !important;
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -65,11 +122,11 @@ def extract_clean_text(content):
     return str(content)
 
 HYBRID_PROMPT = PromptTemplate(
-    template="""You are DocuMind AI, a warm, intelligent, and conversational AI assistant (like ChatGPT) with access to the user's uploaded PDF documents.
+    template="""You are DocuMind AI, a warm, intelligent, and conversational AI assistant with access to the user's uploaded PDF documents.
 
 Instructions:
 1. If the user is greeting you ("hi", "hlo", "hello", "how are you", "thanks", casual chat), respond naturally, warmly, and conversationally—do NOT say "I don't know based on the context."
-2. If document excerpts are provided below and relevant to the user's question, answer accurately using those excerpts (including tables, course codes, credits, and exam rules) in clean markdown/tables.
+2. If document excerpts are provided below and relevant to the user's question, answer accurately using those excerpts (including tables, course codes, credits, and exam rules) in clean markdown/tables. Never use raw HTML tags like <br> inside markdown tables.
 3. If the user asks a general concept question (e.g., "explain CNN in simple words") not directly inside the PDF, answer helpfully using your general knowledge while keeping track of the conversation history.
 
 Chat History:
@@ -118,7 +175,7 @@ with st.sidebar:
                     embeddings = load_embeddings()
                     vector_db = Chroma.from_documents(chunks, embeddings)
                     st.session_state.retriever = vector_db.as_retriever(
-                        search_type="mmr", search_kwargs={"k": 12, "fetch_k": 25}
+                        search_type="mmr", search_kwargs={"k": 22, "fetch_k": 40}
                     )
                     st.session_state.indexed_files = file_names
                     st.success(f"Indexed {len(file_names)} file(s) ({len(chunks)} chunks)!")
@@ -152,8 +209,8 @@ with st.sidebar:
 
 st.markdown("""
 <div class="hero-banner">
-    <h2 style="margin:0; color:#c084fc;">✦ DocuMind AI — Neural Document Studio</h2>
-    <p style="margin:4px 0 0 0; color:#cbd5e1; font-size:14px;">
+    <h2 style="margin:0; color:#8A6305;">✦ DocuMind AI — Neural Document Studio</h2>
+    <p style="margin:6px 0 0 0; color:#4B5563; font-size:14px;">
         Conversational AI + Multi-PDF RAG Intelligence • Persistent Memory • Verified Citations
     </p>
 </div>
