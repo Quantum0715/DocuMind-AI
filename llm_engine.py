@@ -11,7 +11,13 @@ from config import (
     OPEN_SOURCE_LLMS,
     get_gemini_api_key,
 )
-from guardrails import sanitize_output
+from guardrails import (
+    format_creator_disclosure_reply,
+    is_explicit_creator_question,
+    is_hinglish_or_hindi,
+    sanitize_conversational_output,
+    sanitize_output,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +34,6 @@ def _extract_latest_query(user_prompt: str) -> str:
 
 
 def _smart_fallback(user_prompt: str, error_note: Optional[str] = None) -> str:
-    suffix = f"\n\n> *Note: {error_note}*" if error_note else ""
     if "VERIFIED DOCUMENT CONTEXT:" in user_prompt:
         ctx_part = user_prompt.split("VERIFIED DOCUMENT CONTEXT:", 1)[1]
         if "USER QUESTION:" in ctx_part:
@@ -36,58 +41,57 @@ def _smart_fallback(user_prompt: str, error_note: Optional[str] = None) -> str:
 
         blocks = [b.strip() for b in ctx_part.split("---") if b.strip()]
         if blocks:
-            lines = ["**Verified Findings from Uploaded Documents:**\n"]
+            lines = ["**Verified Findings from Attached Documents:**\n"]
             for b in blocks[:4]:
                 clean_b = re.sub(r"<[^>]+>", " ", b)
                 clean_b = re.sub(r"\s+", " ", clean_b).strip()
                 lines.append(f"- {clean_b[:420]}...")
-            return sanitize_output("\n".join(lines)) + suffix
+            return sanitize_output("\n".join(lines))
 
-    latest_q = _extract_latest_query(user_prompt).lower()
+    raw_q = _extract_latest_query(user_prompt)
+    latest_q = raw_q.lower()
+    hinglish = is_hinglish_or_hindi(raw_q)
 
-    creator_triggers = [
-        "developer", "creator", "owner", "founder", "author",
-        "kisne banaya", "kisne banaaya", "banaya kisne", "banaaya kisne",
-        "who created", "who made", "who built", "who developed", "who designed",
-    ]
-    if any(w in latest_q for w in creator_triggers):
-        return (
-            "Mujhe **Mohini Shukla** ne design aur develop kiya hai. Main **DocuMind AI** hoon — "
-            "ek Enterprise Document Intelligence assistant jo aapki PDFs ko analyze karke verified, page-cited answers deta hai."
-            + suffix
-        )
-
-    if any(w in latest_q for w in ["docu bhoku", "docu bhocu", "nickname", "bol sakti", "bol skti", "bula sakti", "bula skti"]):
-        return (
-            "Bilkul! Aap mujhe pyar se **Docu Bhoku** bula sakti hain — "
-            "bas documents analyze karte waqt main aapka full-power **DocuMind AI** hi rahunga!"
-            + suffix
-        )
+    if is_explicit_creator_question(raw_q):
+        return format_creator_disclosure_reply(raw_q)
 
     if any(w in latest_q for w in ["how are", "kese ho", "kaise ho", "kya haal", "whats up", "what's up"]):
         return (
-            "Main bilkul badhiya hoon, poochhne ke liye shukriya! Aap kaise hain? "
-            "Aap mujhse normal baat kar sakte hain ya message bar ke + button se PDF attach karke koi bhi document question poochh sakte hain."
-            + suffix
+            "Main bilkul theek hoon! Aap kaise hain? PDF analysis ke liye message bar ke **+** button se document attach kar sakte hain."
+            if hinglish
+            else "I'm doing great! Feel free to chat or use the **+** button in the message bar to attach PDFs for document analysis."
         )
 
-    if any(w in latest_q for w in ["who are you", "tum kaun", "aap kaun", "what can you do", "kya kar sakte", "features"]):
-        return (
-            "Main **DocuMind AI** hoon. Main aapki uploaded PDFs se layout-aware text aur tables extract karta hoon, "
-            "hybrid semantic search se exact chunks dhoondhta hoon, aur har answer ke saath page-level citation deta hoon."
-            + suffix
+    capability_triggers = [
+        "who are you", "tum kaun", "aap kaun", "what can you do", "how can you help",
+        "ky ky help", "kya kya help", "kya kar sakte", "kr skte", "kar skte",
+        "kr sakte", "madad", "features",
+    ]
+    if any(w in latest_q for w in capability_triggers):
+        return sanitize_conversational_output(
+            "Main **DocuMind AI** hoon. Main aapki attached PDFs padhkar summary bana sakta hoon, important points aur tables nikaal sakta hoon, aur aapke sawalon ke page-cited jawab de sakta hoon. Shuru karne ke liye **+** button se PDF attach karein."
+            if hinglish
+            else "I'm **DocuMind AI**. I can read your attached PDFs, summarize key sections, extract important details and tables, and answer questions with page citations. Use the **+** button in the message bar to attach a PDF anytime."
         )
 
     if any(w in latest_q for w in ["thank", "thanks", "shukriya", "thx"]):
         return (
-            "Aapka swagat hai! Agar aapko kisi document ka summary, table, ya specific answer chahiye toh zaroor poochhein."
-            + suffix
+            "Aapka swagat hai! Kisi document ke baare mein poochna ho toh zaroor batayein."
+            if hinglish
+            else "You're welcome! Let me know anytime you'd like to analyze a document."
+        )
+
+    if re.search(r"\b(hi|hlo|hello|hey|hii|helo|namaste)\b", latest_q):
+        return (
+            "Namaste! Main **DocuMind AI** hoon. Bataiye aaj main aapki PDFs samajhne ya questions answer karne mein kaise madad karoon?"
+            if hinglish
+            else "Hello! I'm **DocuMind AI**. How can I help you with your documents today?"
         )
 
     return (
-        "Hello! Main **DocuMind AI** hoon. Aap mujhse normal conversation bhi kar sakte hain, "
-        "aur message bar mein + button use karke PDF attach karke kisi bhi document se page-verified answers bhi nikaal sakte hain."
-        + suffix
+        "Main **DocuMind AI** hoon. Aap mujhse normal baat kar sakte hain ya **+** button se PDF attach karke document-based questions pooch sakte hain."
+        if hinglish
+        else "I'm **DocuMind AI**. You can chat naturally or attach PDFs using the **+** button for page-cited document answers."
     )
 
 

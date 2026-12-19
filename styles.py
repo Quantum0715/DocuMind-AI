@@ -51,13 +51,24 @@ def inject_saas_styles(dark_mode: bool = False) -> None:
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap');
 
+/* Best-effort hiding of Streamlit Cloud host chrome and bottom-right "Manage app" badge.
+   Note: Streamlit Cloud can occasionally re-render host-level chrome outside the app iframe,
+   so elements rendered in the outer host shell may still appear above/outside the iframe. */
+[data-testid="stStatusWidget"],
+[data-testid="manage-app-button"],
+.viewerBadge_container__r5tak,
+.viewerBadge_link__qRIco,
+.styles_viewerBadge__CvC9N,
+[class*="viewerBadge_"],
 [data-testid="stToolbarActions"],
 [data-testid="stMainMenu"],
 [data-testid="stDecoration"],
 #MainMenu,
 footer,
 [data-testid="stActionButton"],
-[data-testid="stAppDeployButton"] {{
+[data-testid="stAppDeployButton"],
+header [data-testid="stToolbar"]:not(:has([data-testid="stExpandSidebarButton"])),
+header [data-testid="stToolbar"] > div:last-child:not(:has([data-testid="stExpandSidebarButton"])) {{
     visibility: hidden !important;
     display: none !important;
 }}
@@ -205,6 +216,13 @@ button[kind="headerNoPadding"] * {{
     text-transform: uppercase !important;
     color: {text_muted} !important;
     margin: 16px 6px 6px 6px !important;
+}}
+.sidebar-empty-recent {{
+    font-family: 'Inter', 'Plus Jakarta Sans', sans-serif !important;
+    font-size: 12.5px !important;
+    color: {text_muted} !important;
+    padding: 4px 10px !important;
+    opacity: 0.85;
 }}
 
 /* Sidebar Primary "+ New chat" Pill Button */

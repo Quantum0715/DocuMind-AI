@@ -205,37 +205,53 @@ if not st.session_state["splash_shown"]:
 with st.sidebar:
     st.markdown('<div class="sidebar-wordmark">DOCUMIND AI</div>', unsafe_allow_html=True)
 
+    # Keep "+ New chat" as the single primary action at the top of the sidebar
     if st.button("+ New chat", type="primary", width="stretch", key="btn_new_chat"):
-        fresh = create_chat_session()
-        st.session_state["chat_sessions"][fresh["id"]] = fresh
-        st.session_state["active_chat_id"] = fresh["id"]
-        st.session_state["selected_nav"] = "Chat"
-        sync_active_chat_to_session(fresh)
+        is_current_empty = (
+            not active_chat["messages"] and not active_chat["uploaded_file_names"]
+        )
+        if is_current_empty:
+            st.session_state["selected_nav"] = "Chat"
+        else:
+            fresh = create_chat_session()
+            st.session_state["chat_sessions"][fresh["id"]] = fresh
+            st.session_state["active_chat_id"] = fresh["id"]
+            st.session_state["selected_nav"] = "Chat"
+            sync_active_chat_to_session(fresh)
         st.rerun()
 
     st.markdown('<div class="sidebar-section-label">Menu</div>', unsafe_allow_html=True)
-    for nav_key in ("Chat", "Dashboard"):
-        is_current_nav = st.session_state["selected_nav"] == nav_key
-        if st.button(
-            nav_key,
-            key=f"nav_btn_{nav_key}",
-            type="secondary" if is_current_nav else "tertiary",
-            width="stretch",
-        ):
-            st.session_state["selected_nav"] = nav_key
-            st.rerun()
+    is_dashboard = st.session_state["selected_nav"] == "Dashboard"
+    if st.button(
+        "Dashboard",
+        key="nav_btn_Dashboard",
+        type="secondary" if is_dashboard else "tertiary",
+        width="stretch",
+        help="Toggle pipeline dashboard",
+    ):
+        st.session_state["selected_nav"] = "Chat" if is_dashboard else "Dashboard"
+        st.rerun()
 
     st.markdown('<div class="sidebar-section-label">Recent</div>', unsafe_allow_html=True)
-    recent_desc = list(reversed(list(st.session_state["chat_sessions"].values())))
+    recent_desc = [
+        s
+        for s in reversed(list(st.session_state["chat_sessions"].values()))
+        if s.get("messages") or s.get("uploaded_file_names")
+    ]
     sessions_ordered = [s for s in recent_desc if s.get("pinned")] + [
         s for s in recent_desc if not s.get("pinned")
     ]
+
+    if not sessions_ordered:
+        st.markdown('<div class="sidebar-empty-recent">No recent chats yet</div>', unsafe_allow_html=True)
 
     for sess in sessions_ordered:
         cid = str(sess["id"])
         is_active_chat = cid == st.session_state["active_chat_id"]
         is_pinned = bool(sess.get("pinned"))
-        title_txt = truncate_title(str(sess["title"]), limit=22)
+        raw_title = str(sess["title"])
+        safe_title = "Untitled chat" if raw_title.strip().lower() == "new chat" else raw_title
+        title_txt = truncate_title(safe_title, limit=22)
         display_label = f"• {title_txt}" if is_pinned else title_txt
 
         col_chat, col_menu = st.columns([0.82, 0.18], gap="small", vertical_alignment="center")
@@ -313,7 +329,7 @@ if selected_nav == "Dashboard":
         st.dataframe(active_chat["file_meta"], width="stretch", hide_index=True)
     else:
         st.markdown(
-            '<div class="empty-state-box">No PDFs attached to this chat yet. Switch to <b>Chat</b> and click <b>+</b> beside the message bar to attach documents.</div>',
+            '<div class="empty-state-box">No PDFs attached to this chat yet. Click <b>+ New chat</b> or <b>Dashboard</b> to return to chat, then click <b>+</b> beside the message bar to attach documents.</div>',
             unsafe_allow_html=True,
         )
     st.markdown("</div>", unsafe_allow_html=True)
@@ -322,7 +338,7 @@ else:
     QUICK_PROMPTS = [
         "Summarize attached PDF with page citations",
         "Extract key metrics, dates & tables",
-        "Explain Hybrid RAG architecture",
+        "Highlight key conclusions & action items",
     ]
     clicked_prompt = None
     welcome_slot = st.empty()
