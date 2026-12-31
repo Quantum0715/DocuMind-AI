@@ -1,0 +1,6 @@
+{
+  "name": "DocuMind AI",
+  "description": "Multi-PDF document intelligence workspace with hybrid retrieval, page-level citations, and study note export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

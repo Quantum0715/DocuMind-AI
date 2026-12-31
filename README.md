@@ -1,11 +1,8 @@
-<div align="center">
+# DocuMind AI – Multi-PDF Document Intelligence
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+> **Upload | Index | Query**
 
-  <h1>Built with AI Studio</h2>
+DocuMind AI is a conversational RAG workspace designed for multi-PDF analysis and table-aware information retrieval. It allows users to upload PDF documents, index text and structured tables, ask natural language questions, verify answers with page-level citations, and export study notes.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
-
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+- **Original Repository:** https://github.com/Quantum0715/DocuMind-AI
+- **Architecture:** Full-stack TypeScript (React + Vite + Express + Gemini Interactions API) with hybrid BM25 + Cosine Vector RRF retrieval and multi-layer guardrails.
