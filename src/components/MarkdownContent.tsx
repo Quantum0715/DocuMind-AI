@@ -37,7 +37,7 @@ function renderInlineNodes(text: string, keyPrefix: string): React.ReactNode[] {
         <span
           key={key}
           title={`${fname}, Page ${citeMatch[2]}`}
-          className="mx-0.5 inline-flex items-center rounded border border-[#9E425B]/35 bg-[#F5E6EA] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#6B1D2F] dark:border-[#D98299]/35 dark:bg-[#6B1D2F]/35 dark:text-[#F0B6C5]"
+          className="mx-0.5 inline-flex items-center rounded-md border border-[#C46B82]/45 bg-[#F9E6EC] px-1.5 py-0.5 font-sans text-[11px] font-semibold tabular-nums text-[#6B1D2F] dark:border-[#D98299]/40 dark:bg-[#6B1D2F]/40 dark:text-[#F6CFD9]"
         >
           {short}, p. {citeMatch[2]}
         </span>

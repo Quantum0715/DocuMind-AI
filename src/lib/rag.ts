@@ -1,4 +1,4 @@
-import type { DocumentChunk, DocumentPage } from './types';
+import type { DocumentChunk, DocumentPage, IndexedFileMeta } from './types';
 
 export const CHUNK_SIZE = 900;
 export const CHUNK_OVERLAP = 180;
@@ -311,4 +311,95 @@ Action Items for Q4 2026
 - Action 3 (Owner: Engineering Team, Due: Dec 12, 2026): Enable automated table extraction checks on scanned legacy appendices.`,
     },
   ];
+}
+
+export interface DocumentQuestionSuggestion {
+  category: string;
+  label: string;
+  prompt: string;
+}
+
+function cleanFileDisplayName(fileName: string): string {
+  return fileName.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').trim() || fileName;
+}
+
+export function getDocumentPreviewExcerpt(
+  fileName: string,
+  chunks: DocumentChunk[],
+  maxLength = 220,
+): { page: number; excerpt: string } | null {
+  const fileChunks = chunks
+    .filter((c) => c.sourceFile === fileName)
+    .sort((a, b) => a.page - b.page || a.chunkIndex - b.chunkIndex);
+
+  if (fileChunks.length === 0) return null;
+  const first = fileChunks[0];
+  const normalized = first.content.replace(/\s+/g, ' ').trim();
+  const excerpt =
+    normalized.length <= maxLength
+      ? normalized
+      : `${normalized.slice(0, maxLength - 1).trimEnd()}…`;
+
+  return { page: first.page + 1, excerpt };
+}
+
+export function buildDocumentSuggestions(
+  files: IndexedFileMeta[],
+  chunks: DocumentChunk[],
+): DocumentQuestionSuggestion[] {
+  if (files.length === 0) return [];
+
+  const primary = files[0];
+  const primaryTitle = cleanFileDisplayName(primary.name);
+  const corpus = chunks.map((c) => c.content).join('\n');
+
+  const suggestions: DocumentQuestionSuggestion[] = [
+    {
+      category: 'Executive Overview',
+      label: `Summarize ${primaryTitle}`,
+      prompt: `Provide a concise summary of ${primary.name} with exact page citations.`,
+    },
+  ];
+
+  const hasMetricsOrTables = /\d+(?:\.\d+)?%|\$[\d,]+|\|/.test(corpus);
+  if (hasMetricsOrTables) {
+    suggestions.push({
+      category: 'Metrics & Tables',
+      label: 'Extract key numbers & tables',
+      prompt: `Extract the key figures, percentages, dates, and table comparisons from ${
+        files.length > 1 ? 'the attached PDFs' : primary.name
+      } with page citations.`,
+    });
+  } else {
+    suggestions.push({
+      category: 'Core Findings',
+      label: 'Identify main takeaways',
+      prompt: `What are the most important findings and action items in ${primary.name}? Cite exact pages.`,
+    });
+  }
+
+  const hasPolicyOrClauses = /\b(policy|sla|compliance|clause|section|terms|obligation|rule|governance)\b/i.test(
+    corpus,
+  );
+  if (files.length > 1) {
+    suggestions.push({
+      category: 'Cross-Document Analysis',
+      label: `Compare all ${files.length} uploaded PDFs`,
+      prompt: `Compare key points and evidence across all ${files.length} attached documents, citing filenames and page numbers.`,
+    });
+  } else if (hasPolicyOrClauses) {
+    suggestions.push({
+      category: 'Governance & Clauses',
+      label: 'Inspect key rules & commitments',
+      prompt: `List the key policies, commitments, or compliance requirements documented in ${primary.name} with page citations.`,
+    });
+  } else {
+    suggestions.push({
+      category: 'Page Breakdown',
+      label: `Key points across ${primary.pageCount} page${primary.pageCount === 1 ? '' : 's'}`,
+      prompt: `Give a page-by-page breakdown of the main topics covered in ${primary.name}.`,
+    });
+  }
+
+  return suggestions;
 }

@@ -31,6 +31,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   sources?: string;
+  evidence?: DocumentChunk[];
   guardrailStatus?: string;
   createdAt: number;
   isError?: boolean;

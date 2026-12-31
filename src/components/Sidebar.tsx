@@ -1,7 +1,6 @@
 import {
   GitBranch,
   Home,
-  MessageSquare,
   Moon,
   MoreHorizontal,
   PanelLeftClose,
@@ -209,13 +208,13 @@ export function Sidebar({
   };
 
   const sidebarBody = (
-    <div className="flex h-full w-[268px] flex-col border-r border-[#E2D4C8] bg-[#F1E8DF] dark:border-[#34232B] dark:bg-[#110B0D]">
+    <div className="flex h-full w-[264px] flex-col border-r border-[#EAD8DF] bg-[#FBF4F6] dark:border-[#342029] dark:bg-[#110B0D]">
       {/* Sidebar Header */}
       <div className="flex h-14 items-center justify-between px-3">
         <button
           type="button"
           onClick={onGoHome}
-          className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 font-display text-sm font-semibold text-[#4A1220] transition-colors hover:bg-[#E7DBD0] dark:text-[#FAF5F0] dark:hover:bg-[#22171B]"
+          className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 font-display text-sm font-semibold text-[#4A1220] transition-colors hover:bg-[#F3E2E8] dark:text-[#FAF5F0] dark:hover:bg-[#22141A]"
           title="Return to landing page"
         >
           <LogoMark size={19} className="text-[#6B1D2F] dark:text-[#D98299]" />
@@ -226,7 +225,7 @@ export function Sidebar({
           type="button"
           onClick={onCollapseDesktop}
           aria-label="Collapse sidebar"
-          className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#75626A] transition-colors hover:bg-[#E4D7CB] hover:text-[#140D10] md:flex dark:text-[#A9949D] dark:hover:bg-[#22171B] dark:hover:text-white"
+          className="hidden h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#75626A] transition-colors hover:bg-[#F0DCE3] hover:text-[#140D10] md:flex dark:text-[#A9949D] dark:hover:bg-[#22171B] dark:hover:text-white"
         >
           <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -235,57 +234,43 @@ export function Sidebar({
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation drawer"
-          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#75626A] hover:bg-[#E4D7CB] md:hidden dark:text-[#A9949D] dark:hover:bg-[#22171B]"
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#75626A] hover:bg-[#F0DCE3] md:hidden dark:text-[#A9949D] dark:hover:bg-[#22171B]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Primary Action & Views */}
+      {/* Primary Action & Pipeline Toggle (No redundant RAG Chat nav item) */}
       <div className="space-y-1.5 px-3 pb-3">
         <button
           type="button"
           onClick={onNewChat}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg bg-[#6B1D2F] px-3 py-2.5 text-sm font-medium text-[#FAF5F0] transition-colors hover:bg-[#4A1220] dark:bg-[#C46B82] dark:text-[#0C090A] dark:hover:bg-[#D98299]"
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl bg-[#6B1D2F] px-3 py-2.5 text-sm font-medium text-[#FAF5F0] shadow-xs transition-all hover:bg-[#4A1220] dark:bg-[#D98299] dark:text-[#140D10] dark:hover:bg-[#E79EB2]"
         >
           <SquarePen className="h-4 w-4" aria-hidden="true" />
           <span>New chat</span>
         </button>
 
-        <div className="pt-1">
-          <button
-            type="button"
-            onClick={() => onSelectNav('chat')}
-            className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
-              activeNav === 'chat'
-                ? 'bg-[#E6D7CC] font-medium text-[#140D10] dark:bg-[#271B20] dark:text-white'
-                : 'text-[#524249] hover:bg-[#EAE0D7] dark:text-[#D5C1C8] dark:hover:bg-[#1E1418]'
-            }`}
-          >
-            <MessageSquare className="h-4 w-4 text-[#8E364F] dark:text-[#D98299]" aria-hidden="true" />
-            <span>RAG Chat</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSelectNav('pipeline')}
-            className={`mt-0.5 flex w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors ${
-              activeNav === 'pipeline'
-                ? 'bg-[#E6D7CC] font-medium text-[#140D10] dark:bg-[#271B20] dark:text-white'
-                : 'text-[#524249] hover:bg-[#EAE0D7] dark:text-[#D5C1C8] dark:hover:bg-[#1E1418]'
-            }`}
-          >
-            <span className="flex items-center gap-2.5">
-              <GitBranch className="h-4 w-4 text-[#8E364F] dark:text-[#D98299]" aria-hidden="true" />
-              <span>Document Pipeline</span>
+        <button
+          type="button"
+          onClick={() => onSelectNav(activeNav === 'pipeline' ? 'chat' : 'pipeline')}
+          aria-pressed={activeNav === 'pipeline'}
+          className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-sm transition-colors ${
+            activeNav === 'pipeline'
+              ? 'bg-[#F2DFE6] font-medium text-[#4A1220] dark:bg-[#27171E] dark:text-[#FAF5F0]'
+              : 'text-[#524249] hover:bg-[#F4E6EB] dark:text-[#D5C1C8] dark:hover:bg-[#1E1217]'
+          }`}
+        >
+          <span className="flex items-center gap-2.5">
+            <GitBranch className="h-4 w-4 text-[#8E364F] dark:text-[#D98299]" aria-hidden="true" />
+            <span>Document Pipeline</span>
+          </span>
+          {activeFileCount > 0 && (
+            <span className="text-xs font-semibold text-[#8E364F] tabular-nums dark:text-[#E79EB2]">
+              {activeFileCount}
             </span>
-            {activeFileCount > 0 && (
-              <span className="font-mono text-xs text-[#6B1D2F] tabular-nums dark:text-[#D98299]">
-                {activeFileCount}
-              </span>
-            )}
-          </button>
-        </div>
+          )}
+        </button>
 
         {/* History Search Input */}
         {nonEmptySessions.length > 0 && (

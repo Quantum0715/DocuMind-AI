@@ -7,6 +7,8 @@ import {
   rrfMerge,
   hybridRerankedSearch,
   buildSampleDocumentPages,
+  buildDocumentSuggestions,
+  getDocumentPreviewExcerpt,
 } from './rag';
 import {
   inspectInputGuardrail,
@@ -82,4 +84,29 @@ test('conversational intent, sanitization, and citation parsing behave determini
     chunks,
   );
   assert.equal(grounding.isValid, true);
+});
+
+test('buildDocumentSuggestions and getDocumentPreviewExcerpt derive grounded UI state', () => {
+  assert.deepEqual(buildDocumentSuggestions([], []), []);
+
+  const chunks = chunkDocumentPages(buildSampleDocumentPages());
+  const files = [
+    {
+      name: 'Enterprise_AI_Operations_2026.pdf',
+      sizeBytes: 48200,
+      sizeLabel: '47.1 KB',
+      pageCount: 3,
+      chunkCount: chunks.length,
+      status: 'Indexed' as const,
+    },
+  ];
+  const suggestions = buildDocumentSuggestions(files, chunks);
+  assert.equal(suggestions.length, 3);
+  assert.ok(suggestions.some((s) => s.category === 'Metrics & Tables'));
+  assert.ok(suggestions.some((s) => s.category === 'Governance & Clauses'));
+
+  const preview = getDocumentPreviewExcerpt('Enterprise_AI_Operations_2026.pdf', chunks, 100);
+  assert.ok(preview !== null);
+  assert.equal(preview.page, 1);
+  assert.ok(preview.excerpt.length <= 100);
 });

@@ -237,6 +237,7 @@ export default function App() {
         role: 'assistant',
         content: data.answer,
         sources: data.sources,
+        evidence: data.retrievedDocs ?? [],
         guardrailStatus: data.guardrailStatus,
         createdAt: Date.now(),
       };
@@ -290,7 +291,6 @@ export default function App() {
       onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
       onGoHome={() => setView('landing')}
       onUploadFiles={handleUploadFiles}
-      onLoadSamplePdf={handleLoadSamplePdf}
       onRemoveFile={handleRemoveFile}
       onSendMessage={handleSendMessage}
     />
